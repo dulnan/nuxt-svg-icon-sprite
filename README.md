@@ -142,6 +142,14 @@ const { symbols } = useSpriteData()
 </script>
 ```
 
+For a name from an API, use `validSymbol` with a known fallback. Both the
+fallback and the result are checked against your generated symbols.
+
+```ts
+const { validSymbol } = useSpriteData()
+const icon = validSymbol(response.icon, 'user')
+```
+
 ## Processing SVG Files
 
 By default, the collected SVG symbols are used as-is, including any attributes
