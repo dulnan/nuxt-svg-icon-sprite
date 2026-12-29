@@ -5,10 +5,16 @@ import {
   resolveAlias,
   type Resolver,
 } from '@nuxt/kit'
-import { withLeadingSlash, withTrailingSlash } from 'ufo'
+import {
+  joinURL,
+  withLeadingSlash,
+  withoutLeadingSlash,
+  withTrailingSlash,
+} from 'ufo'
 import type { Component, Nuxt } from 'nuxt/schema'
 import type { ModuleOptions } from './types'
 import { defu } from 'defu'
+import { resolve } from 'pathe'
 
 type ModuleHelperResolvers = {
   /**
@@ -54,6 +60,11 @@ type ModuleHelperPaths = {
    * Path of the public assets of this module.
    */
   buildAssetsDir: string
+
+  /**
+   * Path of the sprite files.
+   */
+  runtimeSpriteDir: string
 }
 
 export class ModuleHelper {
@@ -154,8 +165,18 @@ export class ModuleHelper {
       root: nuxt.options.rootDir,
       srcDir: nuxt.options.srcDir,
       moduleBuildDir: nuxt.options.buildDir + '/nuxt-svg-icon-sprite',
-      buildAssetsDir: withLeadingSlash(
-        withTrailingSlash(nuxt.options.app.buildAssetsDir),
+      buildAssetsDir: resolve(
+        nuxt.options.buildDir,
+        'dist/client',
+        withoutLeadingSlash(nuxt.options.app.buildAssetsDir),
+      ),
+      runtimeSpriteDir: withLeadingSlash(
+        withTrailingSlash(
+          joinURL(
+            nuxt.options.app.baseURL.replace(/^\.\//, '/') || '/',
+            nuxt.options.app.buildAssetsDir,
+          ),
+        ),
       ),
     }
   }

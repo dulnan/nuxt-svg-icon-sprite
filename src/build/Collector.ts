@@ -57,7 +57,8 @@ export class Collector {
           `/__nuxt/nuxt-svg-icon-sprite/sprite.${sprite.name}.${hash}.svg`
       } else {
         fileNames[sprite.name] =
-          this.helper.paths.buildAssetsDir + (await sprite.getSpriteFileName())
+          this.helper.paths.runtimeSpriteDir +
+          (await sprite.getSpriteFileName())
       }
 
       const prefix = sprite.name === 'default' ? '' : sprite.name + '/'

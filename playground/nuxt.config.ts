@@ -51,6 +51,7 @@ export default defineNuxtConfig({
 
   app: {
     buildAssetsDir: '/custom-build-assets-dir',
+    // baseURL: '/foobar',
   },
 
   vite: {
