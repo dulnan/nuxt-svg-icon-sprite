@@ -3,10 +3,7 @@ import type { ModuleHelper } from './ModuleHelper'
 import type { WatchEvent } from 'nuxt/schema'
 
 type Template =
-  | 'runtime'
-  | 'runtime-types'
-  | 'symbol-import'
-  | 'symbol-import-types'
+  'runtime' | 'runtime-types' | 'symbol-import' | 'symbol-import-types'
 
 function anyChanged(results: boolean[]): boolean {
   return results.some((v) => v === true)
@@ -57,7 +54,8 @@ export class Collector {
           `/__nuxt/nuxt-svg-icon-sprite/sprite.${sprite.name}.${hash}.svg`
       } else {
         fileNames[sprite.name] =
-          this.helper.paths.buildAssetsDir + (await sprite.getSpriteFileName())
+          this.helper.paths.runtimeSpriteDir +
+          (await sprite.getSpriteFileName())
       }
 
       const prefix = sprite.name === 'default' ? '' : sprite.name + '/'

@@ -17,7 +17,7 @@ export default defineNuxtModule<ModuleOptions>({
     name: 'nuxt-svg-icon-sprite',
     configKey: 'svgIconSprite',
     compatibility: {
-      nuxt: '>=3.17.0',
+      nuxt: '>=4.0.0',
     },
   },
   defaults: {
@@ -62,7 +62,7 @@ export default defineNuxtModule<ModuleOptions>({
       // For the build the sprite is generated as a dist file.
       for (const sprite of collector.sprites) {
         const fileName = await sprite.getSpriteFileName()
-        const path = 'dist/client' + helper.paths.buildAssetsDir + fileName
+        const path = helper.paths.buildAssetsDir + '/' + fileName
         addTemplate({
           filename: path,
           write: true,

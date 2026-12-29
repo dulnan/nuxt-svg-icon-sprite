@@ -4,7 +4,7 @@
       <figure
         v-for="symbol in symbols"
         :key="symbol"
-        class="p-4 border"
+        class="p-4 border border-gray-200"
         @click="current = symbol"
       >
         <SpriteSymbolInline :name="symbol" width="128" height="128" />

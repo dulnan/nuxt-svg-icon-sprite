@@ -117,8 +117,8 @@ export class Sprite {
     // User-provided symbols.
     if (this.config.symbolFiles) {
       const customSymbols = await Promise.all(
-        Object.keys(this.config.symbolFiles).map((id) =>
-          resolvePath(this.config.symbolFiles![id]),
+        Object.values(this.config.symbolFiles).map((filePath) =>
+          resolvePath(filePath),
         ),
       )
       customSymbols.forEach((filePath) =>
@@ -127,7 +127,10 @@ export class Sprite {
     }
 
     if (!this.symbols.length) {
-      logger.error('No SVG files found in specified importPatterns.')
+      const patterns = this.config.importPatterns?.join(', ') || 'none'
+      logger.warn(
+        `No SVG files found for sprite "${this.name}" (importPatterns: ${patterns}).`,
+      )
     }
   }
 

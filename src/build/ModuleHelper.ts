@@ -5,10 +5,16 @@ import {
   resolveAlias,
   type Resolver,
 } from '@nuxt/kit'
-import { withLeadingSlash, withTrailingSlash } from 'ufo'
+import {
+  joinURL,
+  withLeadingSlash,
+  withoutLeadingSlash,
+  withTrailingSlash,
+} from 'ufo'
 import type { Component, Nuxt } from 'nuxt/schema'
 import type { ModuleOptions } from './types'
 import { defu } from 'defu'
+import { resolve } from 'pathe'
 
 type ModuleHelperResolvers = {
   /**
@@ -54,6 +60,11 @@ type ModuleHelperPaths = {
    * Path of the public assets of this module.
    */
   buildAssetsDir: string
+
+  /**
+   * Path of the sprite files.
+   */
+  runtimeSpriteDir: string
 }
 
 export class ModuleHelper {
@@ -94,7 +105,9 @@ export class ModuleHelper {
       options,
     )
 
-    if (!mergedOptions.sprites.default) {
+    // Only without any configured sprite: use the default folder. A project
+    // that configures its own sprites gets exactly those.
+    if (!Object.keys(mergedOptions.sprites).length) {
       mergedOptions.sprites.default = {
         importPatterns: ['./assets/symbols/*.svg'],
       }
@@ -118,12 +131,9 @@ export class ModuleHelper {
     const srcResolver = createResolver(nuxt.options.srcDir)
     const rootResolver = createResolver(nuxt.options.rootDir)
 
-    const spriteKeys = Object.keys(mergedOptions.sprites)
-    for (const key of spriteKeys) {
-      if (mergedOptions.sprites[key].importPatterns) {
-        mergedOptions.sprites[key].importPatterns = mergedOptions.sprites[
-          key
-        ].importPatterns.flatMap((pattern) => {
+    for (const sprite of Object.values(mergedOptions.sprites)) {
+      if (sprite.importPatterns) {
+        sprite.importPatterns = sprite.importPatterns.flatMap((pattern) => {
           if (pattern.startsWith('!') || pattern.startsWith('/')) {
             // Skip resolving for ignore patterns or absolute paths.
             return pattern
@@ -154,8 +164,18 @@ export class ModuleHelper {
       root: nuxt.options.rootDir,
       srcDir: nuxt.options.srcDir,
       moduleBuildDir: nuxt.options.buildDir + '/nuxt-svg-icon-sprite',
-      buildAssetsDir: withLeadingSlash(
-        withTrailingSlash(nuxt.options.app.buildAssetsDir),
+      buildAssetsDir: resolve(
+        nuxt.options.buildDir,
+        'dist/client',
+        withoutLeadingSlash(nuxt.options.app.buildAssetsDir),
+      ),
+      runtimeSpriteDir: withLeadingSlash(
+        withTrailingSlash(
+          joinURL(
+            nuxt.options.app.baseURL.replace(/^\.\//, '/') || '/',
+            nuxt.options.app.buildAssetsDir,
+          ),
+        ),
       ),
     }
   }
