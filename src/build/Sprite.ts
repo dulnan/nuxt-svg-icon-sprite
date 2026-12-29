@@ -127,7 +127,10 @@ export class Sprite {
     }
 
     if (!this.symbols.length) {
-      logger.error('No SVG files found in specified importPatterns.')
+      const patterns = this.config.importPatterns?.join(', ') || 'none'
+      logger.warn(
+        `No SVG files found for sprite "${this.name}" (importPatterns: ${patterns}).`,
+      )
     }
   }
 

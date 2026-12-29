@@ -206,16 +206,39 @@ describe('Sprite', () => {
     )
   })
 
-  it('should log error when no symbols found', async () => {
+  it('should not warn when symbols are found', async () => {
+    const sprite = new Sprite('default', mockConfig, mockHelper)
+    const loggerSpy = vi.spyOn(logger, 'warn')
+
+    await sprite.init()
+
+    expect(loggerSpy).not.toHaveBeenCalled()
+  })
+
+  it('should warn with the sprite name and its patterns when no symbols are found', async () => {
     vi.mocked(nuxtKit.resolveFiles).mockResolvedValue([])
-    const configWithoutSymbols = { ...mockConfig, symbolFiles: undefined }
-    const sprite = new Sprite('default', configWithoutSymbols, mockHelper)
-    const loggerSpy = vi.spyOn(logger, 'error')
+    const sprite = new Sprite(
+      'social',
+      { importPatterns: ['/project/assets/social/*.svg', '/layer/*.svg'] },
+      mockHelper,
+    )
+    const loggerSpy = vi.spyOn(logger, 'warn')
 
     await sprite.init()
 
     expect(loggerSpy).toHaveBeenCalledWith(
-      'No SVG files found in specified importPatterns.',
+      'No SVG files found for sprite "social" (importPatterns: /project/assets/social/*.svg, /layer/*.svg).',
+    )
+  })
+
+  it('should warn when a sprite has neither import patterns nor symbol files', async () => {
+    const sprite = new Sprite('social', {}, mockHelper)
+    const loggerSpy = vi.spyOn(logger, 'warn')
+
+    await sprite.init()
+
+    expect(loggerSpy).toHaveBeenCalledWith(
+      'No SVG files found for sprite "social" (importPatterns: none).',
     )
   })
 
