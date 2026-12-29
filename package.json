@@ -51,7 +51,7 @@
     "test:coverage": "TZ=utc vitest run --coverage"
   },
   "dependencies": {
-    "node-html-parser": "^7.0.1"
+    "node-html-parser": "^7.1.0"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
