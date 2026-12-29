@@ -273,7 +273,7 @@ describe('Sprite', () => {
 
     // Should only include symbols with non-null processed data.
     expect(processedSymbols).toHaveLength(1)
-    expect(processedSymbols[0].symbol.id).toBe('icon2')
+    expect(processedSymbols[0]!.symbol.id).toBe('icon2')
   })
 
   it('should generate sprite SVG with symbols', async () => {
@@ -348,8 +348,8 @@ describe('Sprite', () => {
     expect(processor2).toHaveBeenCalled()
 
     // Verify processor was called with SVG element and context.
-    expect(processor1.mock.calls[0][0]).toBeInstanceOf(HTMLElement)
-    expect(processor1.mock.calls[0][1]).toEqual({ id: 'default' })
+    expect(processor1.mock.calls[0]![0]).toBeInstanceOf(HTMLElement)
+    expect(processor1.mock.calls[0]![1]).toEqual({ id: 'default' })
   })
 
   it('should cache generated sprite and hash', async () => {
@@ -443,13 +443,13 @@ describe('Sprite', () => {
     await sprite.init()
 
     // Mock a symbol's filePath to match the one we'll change.
-    sprite['symbols'][0].filePath = mockFilePaths[0]
+    sprite['symbols'][0]!.filePath = mockFilePaths[0]!
 
-    const symbolResetSpy = vi.spyOn(sprite['symbols'][0], 'reset')
+    const symbolResetSpy = vi.spyOn(sprite['symbols'][0]!, 'reset')
     const spriteResetSpy = vi.spyOn(sprite, 'reset')
 
     // Trigger change event.
-    await sprite.handleChange(mockFilePaths[0])
+    await sprite.handleChange(mockFilePaths[0]!)
 
     // Should reset the symbol and the sprite.
     expect(symbolResetSpy).toHaveBeenCalled()
@@ -463,14 +463,14 @@ describe('Sprite', () => {
     await sprite.init()
 
     // Mock a symbol's filePath and id to match the one we'll unlink.
-    sprite['symbols'][0].filePath = mockFilePaths[0]
-    sprite['symbols'][0].id = 'icon1'
+    sprite['symbols'][0]!.filePath = mockFilePaths[0]!
+    sprite['symbols'][0]!.id = 'icon1'
 
     const initialSymbolCount = sprite['symbols'].length
     const resetSpy = vi.spyOn(sprite, 'reset')
 
     // Trigger unlink event.
-    await sprite.handleUnlink(mockFilePaths[0])
+    await sprite.handleUnlink(mockFilePaths[0]!)
 
     // Should remove the symbol and reset the sprite.
     expect(sprite['symbols']).toHaveLength(initialSymbolCount - 1)
