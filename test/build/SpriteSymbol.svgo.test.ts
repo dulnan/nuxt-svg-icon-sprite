@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, afterEach } from 'vitest'
 import { promises as fs } from 'node:fs'
 import { SpriteSymbol } from '~/src/build/SpriteSymbol'
 import { logger } from '~/src/build/utils'
@@ -17,6 +17,10 @@ describe('SpriteSymbol with the svgo processor', () => {
   const config = {
     processSpriteSymbol: [removeSizes(), forceCurrentColor(), svgo()],
   }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
 
   it('optimizes a symbol after the other processors', async () => {
     vi.mocked(fs.readFile).mockResolvedValue(

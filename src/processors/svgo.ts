@@ -1,22 +1,22 @@
 import * as svgoLib from 'svgo'
-import type { Config, PluginConfig } from 'svgo'
+import type { Config, PluginConfig, PresetDefaultOverrides } from 'svgo'
 import { parse, NodeType } from 'node-html-parser'
-import type { HTMLElement, Node, TextNode } from 'node-html-parser'
+import type { HTMLElement, Node } from 'node-html-parser'
 import { defineProcessor } from './defineProcessor'
 
 /**
  * The svgo config, without the options that do not apply to a symbol.
  */
-export type SvgoProcessorConfig = Omit<Config, 'datauri' | 'path'>
+type SvgoProcessorConfig = Omit<Config, 'datauri' | 'path'>
 
 type PresetDefault = Extract<PluginConfig, { name: 'preset-default' }>
 
-const PREFIX = '[nuxt-svg-icon-sprite]'
+const ERROR_PREFIX = '[nuxt-svg-icon-sprite]'
 
 /**
  * Overrides for svgo's default preset that keep a symbol intact in a sprite.
  */
-const PRESET_OVERRIDES: NonNullable<PresetDefault['params']>['overrides'] = {
+const PRESET_OVERRIDES: PresetDefaultOverrides = {
   // svgo renames the IDs of every file to "a", "b" and so on, which collide
   // once the symbols share one sprite. It also removes IDs that are only
   // referenced by ARIA attributes.
@@ -37,20 +37,11 @@ function isPresetDefault(plugin: PluginConfig): plugin is PresetDefault {
  * Adds our overrides to every "preset-default" entry. Overrides set by the
  * user win.
  */
-function withSafePreset(plugins?: PluginConfig[]): PluginConfig[] {
-  if (!plugins) {
-    return [{ name: 'preset-default', params: { overrides: PRESET_OVERRIDES } }]
-  }
-
+function withSafePreset(plugins: PluginConfig[]): PluginConfig[] {
   return plugins.map((plugin) => {
-    const preset: PresetDefault | null =
-      plugin === 'preset-default'
-        ? { name: 'preset-default' }
-        : isPresetDefault(plugin)
-          ? plugin
-          : null
+    const preset = plugin === 'preset-default' ? { name: plugin } : plugin
 
-    if (!preset) {
+    if (!isPresetDefault(preset)) {
       return plugin
     }
 
@@ -71,12 +62,8 @@ function withSafePreset(plugins?: PluginConfig[]): PluginConfig[] {
  * after any attribute of that element was changed. svgo's parser rejects that.
  */
 function toXml(node: Node): string {
-  if (node.nodeType === NodeType.TEXT_NODE) {
-    return (node as TextNode).rawText
-  }
-
   if (node.nodeType !== NodeType.ELEMENT_NODE) {
-    return ''
+    return node.toString()
   }
 
   const element = node as HTMLElement
@@ -95,14 +82,14 @@ function toXml(node: Node): string {
  * svgo is an optional peer dependency that accepts any version, because a
  * stricter range makes npm fail or change projects that have svgo 3. The
  * supported version is checked here. svgo 3 has no VERSION export.
+ *
+ * Takes the namespace, so that a bundler can not turn the check into a named
+ * import of VERSION, which fails to load with svgo 3.
  */
 function assertSupportedVersion(lib: { VERSION?: unknown }) {
-  const major =
-    typeof lib.VERSION === 'string' ? Number.parseInt(lib.VERSION, 10) : 0
-
-  if (!(major >= 4)) {
+  if (!(Number.parseInt(String(lib.VERSION), 10) >= 4)) {
     throw new Error(
-      `${PREFIX} The svgo() processor needs svgo 4 or newer. Install it in your project: npm install -D svgo`,
+      `${ERROR_PREFIX} The svgo() processor needs svgo 4 or newer. Install it in your project: npm install -D svgo`,
     )
   }
 }
@@ -111,11 +98,12 @@ function optimize(markup: string, config: Config): string {
   try {
     return svgoLib.optimize(markup, config).data
   } catch (error) {
-    // The position svgo reports is in the serialized markup, not in the file.
     if (error instanceof Error && 'reason' in error) {
-      throw new Error(`svgo could not parse the SVG: ${error.reason}`, {
-        cause: error,
-      })
+      // Without the cause: its message has a position in the markup that was
+      // serialized here, which does not match the file, and the logger prints
+      // it.
+      // eslint-disable-next-line preserve-caught-error
+      throw new Error(`svgo could not parse the SVG: ${error.reason}`)
     }
     throw error
   }
@@ -130,27 +118,43 @@ function optimize(markup: string, config: Config): string {
 export const svgo = defineProcessor<SvgoProcessorConfig>((options) => {
   assertSupportedVersion(svgoLib)
 
-  // Also drops "datauri" and "path" when they come from untyped config.
-  const { datauri: _datauri, path: _path, ...rest } = (options || {}) as Config
-
   const config: Config = {
     multipass: true,
-    ...rest,
-    plugins: withSafePreset(rest.plugins),
+    ...options,
+    // A data URI can not be parsed back into the symbol.
+    datauri: undefined,
+    plugins: withSafePreset(options?.plugins ?? ['preset-default']),
     // A short tag like <style/> is read as an open tag by node-html-parser,
     // which then takes the rest of the symbol as its content.
-    js2svg: { ...rest.js2svg, useShortTags: false },
+    js2svg: { ...options?.js2svg, useShortTags: false },
+  }
+
+  // svgo checks the plugins on every run. One run here makes a mistake in the
+  // config fail when the config is loaded. Otherwise every symbol would be
+  // left out with a warning and the build would pass with an empty sprite.
+  try {
+    svgoLib.optimize(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>',
+      config,
+    )
+  } catch (error) {
+    throw new Error(
+      `${ERROR_PREFIX} svgo() can not run with this config: ${error instanceof Error ? error.message : error}`,
+      { cause: error },
+    )
   }
 
   return (svg, ctx) => {
     if (!ctx.filePath) {
       throw new Error(
-        `${PREFIX} svgo() is a processor for symbols. Use it in "processSpriteSymbol", not in "processSprite".`,
+        `${ERROR_PREFIX} svgo() is a processor for symbols. Use it in "processSpriteSymbol", not in "processSprite".`,
       )
     }
 
-    // The path gives plugins such as "prefixIds" a prefix per file.
-    const markup = optimize(toXml(svg), { ...config, path: ctx.filePath })
+    // svgo's "prefixIds" plugin builds its prefix from the file name. The ID
+    // of the symbol is that name, made safe for IDs and CSS selectors: the
+    // name of a file like "3d.svg" or "icon (1).svg" is not.
+    const markup = optimize(toXml(svg), { ...config, path: ctx.id })
     const optimized = parse(markup).querySelector('svg')
 
     if (!optimized) {

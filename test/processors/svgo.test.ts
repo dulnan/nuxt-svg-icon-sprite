@@ -10,8 +10,9 @@ const NS = 'xmlns="http://www.w3.org/2000/svg"'
 const GRADIENT_ICON = `<svg ${NS} viewBox="0 0 24 24"><title>Box</title><defs><linearGradient id="paint0_linear"><stop stop-color="#ff0"/><stop offset="1" stop-color="#f00"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" fill="url(#paint0_linear)"/></svg>`
 
 /**
- * Runs the processors like SpriteSymbol does and returns the markup as the
- * parser serializes it. Not formatted, so the assertions see every character.
+ * Runs the processors on the parsed markup, with the context of a symbol, and
+ * returns the markup as the parser serializes it. Not formatted, so the
+ * assertions see every character.
  */
 function run(
   markup: string,
@@ -163,7 +164,24 @@ describe('svgo', () => {
       )
     })
 
-    it('gives "prefixIds" the file name of the symbol, not a shared path', () => {
+    it('keeps the IDs when the config sets other params of "preset-default"', () => {
+      expect(
+        run(
+          `<svg ${NS} viewBox="0 0 24 24"><defs><linearGradient id="paint0_linear"><stop stop-color="#ff0"/><stop offset="1" stop-color="#f00"/></linearGradient></defs><path fill="url(#paint0_linear)" d="M1.23456 1.23456h10.98765v10.98765H1.23456z"/></svg>`,
+          [
+            svgo({
+              plugins: [
+                { name: 'preset-default', params: { floatPrecision: 1 } },
+              ],
+            }),
+          ],
+        ),
+      ).toBe(
+        `<svg ${NS} viewBox="0 0 24 24"><defs><linearGradient id="paint0_linear"><stop stop-color="#ff0"></stop><stop offset="1" stop-color="red"></stop></linearGradient></defs><path fill="url(#paint0_linear)" d="M1.2 1.2h11v11h-11z"></path></svg>`,
+      )
+    })
+
+    it('gives "prefixIds" the ID of the symbol, not a shared path', () => {
       // A config shared with other tools, as loaded from svgo.config.js.
       const shared: Config = {
         datauri: 'base64',
@@ -177,7 +195,48 @@ describe('svgo', () => {
           filePath: '/icons/arrow-left.svg',
         }),
       ).toBe(
-        `<svg ${NS} viewBox="0 0 24 24"><title>Box</title><defs><linearGradient id="arrow-left_svg__paint0_linear"><stop stop-color="#ff0"></stop><stop offset="1" stop-color="red"></stop></linearGradient></defs><path fill="url(#arrow-left_svg__paint0_linear)" d="M2 2h20v20H2z"></path></svg>`,
+        `<svg ${NS} viewBox="0 0 24 24"><title>Box</title><defs><linearGradient id="arrow-left__paint0_linear"><stop stop-color="#ff0"></stop><stop offset="1" stop-color="red"></stop></linearGradient></defs><path fill="url(#arrow-left__paint0_linear)" d="M2 2h20v20H2z"></path></svg>`,
+      )
+    })
+
+    it('gives "prefixIds" a prefix that is valid in CSS for any file name', () => {
+      // With the file name as prefix, the class would be "3d_svg__cls-1".
+      // That is no valid selector, so svgo drops the style.
+      expect(
+        run(
+          `<svg ${NS} viewBox="0 0 24 24"><style>.cls-1{fill:#e30613}</style><path class="cls-1" d="M1 1h10v10H1z"/><circle class="cls-1" cx="18" cy="18" r="4"/></svg>`,
+          [svgo({ plugins: ['preset-default', 'prefixIds'] })],
+          { id: 'id-3d', filePath: '/icons/3d.svg' },
+        ),
+      ).toBe(
+        `<svg ${NS} viewBox="0 0 24 24"><style>.id-3d__cls-1{fill:#e30613}</style><path d="M1 1h10v10H1z" class="id-3d__cls-1"></path><circle cx="18" cy="18" r="4" class="id-3d__cls-1"></circle></svg>`,
+      )
+    })
+
+    it('rejects a config that svgo can not run, before any symbol', () => {
+      // A config from a JavaScript file is not type-checked.
+      const config = { plugins: ['preset-default', 'prefixIDs'] } as Config
+
+      expect(() => svgo(config)).toThrow(
+        new Error(
+          '[nuxt-svg-icon-sprite] svgo() can not run with this config: Unknown builtin plugin "prefixIDs" specified.',
+        ),
+      )
+    })
+  })
+
+  describe('multipass', () => {
+    const TWO_RECTS = `<svg ${NS} viewBox="0 0 24 24"><g fill="red"><rect x="1" y="1" width="5" height="5"/><rect x="7" y="7" width="5" height="5"/></g></svg>`
+
+    it('runs several passes by default', () => {
+      expect(run(TWO_RECTS, [svgo()])).toBe(
+        `<svg ${NS} viewBox="0 0 24 24"><path fill="red" d="M1 1h5v5H1zm6 6h5v5H7z"></path></svg>`,
+      )
+    })
+
+    it('runs one pass when the config turns it off', () => {
+      expect(run(TWO_RECTS, [svgo({ multipass: false })])).toBe(
+        `<svg ${NS} viewBox="0 0 24 24"><g fill="red"><path d="M1 1h5v5H1zM7 7h5v5H7z"></path></g></svg>`,
       )
     })
   })
@@ -210,16 +269,42 @@ describe('svgo', () => {
   })
 
   it('reports why svgo rejects a file, without a position', () => {
-    // The position would point into the serialized markup, not into the file.
-    expect(() =>
+    // svgo's position points into the serialized markup, not into the file.
+    // It is in the message of svgo's error, which the logger would print as
+    // the cause.
+    let error: unknown
+    try {
       run(
         `<svg ${NS} viewBox="0 0 24 24"><text x="1" y="12">Fish & Chips</text></svg>`,
         [svgo()],
-      ),
-    ).toThrow(
-      new Error(
-        'svgo could not parse the SVG: Invalid character in entity name',
-      ),
+      )
+    } catch (e) {
+      error = e
+    }
+
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toBe(
+      'svgo could not parse the SVG: Invalid character in entity name',
     )
+    expect((error as Error).cause).toBeUndefined()
+  })
+
+  it('reports when a plugin leaves no <svg>', () => {
+    const removeEverything = {
+      name: 'removeEverything',
+      fn: () => ({
+        root: {
+          exit: (root: { children: unknown[] }) => {
+            root.children = []
+          },
+        },
+      }),
+    }
+
+    expect(() =>
+      run(`<svg ${NS} viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>`, [
+        svgo({ plugins: [removeEverything] }),
+      ]),
+    ).toThrow(new Error('svgo did not return an <svg> element.'))
   })
 })

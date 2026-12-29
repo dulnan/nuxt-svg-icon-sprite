@@ -265,12 +265,22 @@ inherits the styles of the page:
   `stroke="none"` on a shape, the CSS of the page decides its color.
 
 The same changes apply to `preset-default` in your own `plugins`. An override
-you set for one of the three plugins replaces ours:
+you set for one of the three plugins replaces ours. This config keeps all three:
 
 ```typescript
 svgo({
-  // IDs and classes get the file name as prefix: "arrow-left_svg__gradient".
-  plugins: ['preset-default', 'prefixIds'],
+  floatPrecision: 2,
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          // Keep <rect>, <circle> and other shapes as they are.
+          convertShapeToPath: false,
+        },
+      },
+    },
+  ],
 })
 ```
 
@@ -278,9 +288,22 @@ Good to know:
 
 - `svgo()` only works in `processSpriteSymbol`. It throws in `processSprite`,
   because SVGO removes the symbols of a sprite.
+- SVGO only knows the file it optimizes. It removes what nothing in that file
+  uses: a gradient that only another symbol references, elements with
+  `display="none"`, and CSS rules for classes outside the file, such as
+  `.dark .icon`. If you rely on these, set the overrides
+  `removeHiddenElems: false` and `minifyStyles: { usage: false }`.
+- For the same reason SVGO assumes a shape has no stroke when only the CSS of
+  the page sets one. It then removes zero-length path segments, which draw a dot
+  with a round line cap. Set the stroke in the file, for example
+  `stroke="currentColor"`.
+- The `prefixIds` plugin gets the ID of the symbol as prefix:
+  `arrow-left__gradient`. It does not update ARIA references such as
+  `aria-labelledby`.
 - SVGO needs well-formed XML. A file it can not parse is left out of the sprite,
-  with a warning that names the file. Examples are an unescaped `&` and entities
-  declared in a DOCTYPE, as older Illustrator exports have them.
+  with a warning that names the file. Examples are an unescaped `&` or `<`,
+  `xlink:href` without `xmlns:xlink`, and entities declared in a DOCTYPE, as
+  older Illustrator exports have them.
 - The options `datauri` and `path` are ignored, and `js2svg.useShortTags` is
   always `false`.
 

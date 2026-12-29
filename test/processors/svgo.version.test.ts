@@ -17,26 +17,15 @@ const MESSAGE =
   '[nuxt-svg-icon-sprite] The svgo() processor needs svgo 4 or newer. Install it in your project: npm install -D svgo'
 
 describe('svgo with an installed version', () => {
-  it('rejects svgo 3, which exports no version', () => {
-    installed.version = undefined
+  // svgo 3 exports no version.
+  it.each([undefined, '3.9.9'])('rejects version %s', (version) => {
+    installed.version = version
 
     expect(() => svgo()).toThrow(new Error(MESSAGE))
   })
 
-  it('rejects a version below 4', () => {
-    installed.version = '3.9.9'
-
-    expect(() => svgo()).toThrow(new Error(MESSAGE))
-  })
-
-  it('accepts version 4', () => {
-    installed.version = '4.0.0'
-
-    expect(() => svgo()).not.toThrow()
-  })
-
-  it('accepts a version with two digits', () => {
-    installed.version = '10.2.0'
+  it.each(['4.0.0', '10.2.0'])('accepts version %s', (version) => {
+    installed.version = version
 
     expect(() => svgo()).not.toThrow()
   })

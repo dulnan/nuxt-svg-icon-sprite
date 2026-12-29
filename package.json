@@ -14,10 +14,7 @@
       "import": "./dist/module.mjs"
     },
     "./processors": "./dist/processors.mjs",
-    "./processors/svgo": {
-      "types": "./dist/processors/svgo.d.mts",
-      "import": "./dist/processors/svgo.mjs"
-    }
+    "./processors/svgo": "./dist/processors/svgo.mjs"
   },
   "main": "./dist/module.mjs",
   "typesVersions": {
