@@ -51,6 +51,7 @@
     "test:coverage": "TZ=utc vitest run --coverage"
   },
   "dependencies": {
+    "h3": "^1.15.11",
     "node-html-parser": "^7.1.0"
   },
   "devDependencies": {
