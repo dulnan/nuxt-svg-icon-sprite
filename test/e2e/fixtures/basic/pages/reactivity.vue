@@ -27,5 +27,5 @@ import { useSpriteData, ref } from '#imports'
 
 const data = useSpriteData()
 
-const activeSymbol = ref<NuxtSvgSpriteSymbol>(data.symbols[0])
+const activeSymbol = ref<NuxtSvgSpriteSymbol>(data.symbols[0]!)
 </script>

@@ -129,12 +129,9 @@ export class ModuleHelper {
     const srcResolver = createResolver(nuxt.options.srcDir)
     const rootResolver = createResolver(nuxt.options.rootDir)
 
-    const spriteKeys = Object.keys(mergedOptions.sprites)
-    for (const key of spriteKeys) {
-      if (mergedOptions.sprites[key].importPatterns) {
-        mergedOptions.sprites[key].importPatterns = mergedOptions.sprites[
-          key
-        ].importPatterns.flatMap((pattern) => {
+    for (const sprite of Object.values(mergedOptions.sprites)) {
+      if (sprite.importPatterns) {
+        sprite.importPatterns = sprite.importPatterns.flatMap((pattern) => {
           if (pattern.startsWith('!') || pattern.startsWith('/')) {
             // Skip resolving for ignore patterns or absolute paths.
             return pattern

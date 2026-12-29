@@ -1,3 +1,2 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Scan the playground only: commands run from the repository root. */
+@import 'tailwindcss' source('../..');

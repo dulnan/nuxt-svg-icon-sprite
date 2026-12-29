@@ -1,4 +1,5 @@
 {
   "private": true,
-  "name": "nuxt-svg-icon-sprite-playground"
+  "name": "nuxt-svg-icon-sprite-playground",
+  "type": "module"
 }
