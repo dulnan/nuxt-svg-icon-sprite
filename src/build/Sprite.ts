@@ -117,8 +117,8 @@ export class Sprite {
     // User-provided symbols.
     if (this.config.symbolFiles) {
       const customSymbols = await Promise.all(
-        Object.keys(this.config.symbolFiles).map((id) =>
-          resolvePath(this.config.symbolFiles![id]),
+        Object.values(this.config.symbolFiles).map((filePath) =>
+          resolvePath(filePath),
         ),
       )
       customSymbols.forEach((filePath) =>

@@ -1,6 +1,6 @@
 # Nuxt SVG Icon Sprite
 
-An easy and performant way to use SVG icons in your Nuxt 3 app.
+An easy and performant way to use SVG icons in your Nuxt 4 app.
 
 Automatically creates
 [SVG `<symbol>` sprites](https://www.sitepoint.com/use-svg-image-sprites/)

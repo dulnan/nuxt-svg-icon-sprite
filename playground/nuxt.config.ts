@@ -1,4 +1,5 @@
 import path from 'path'
+import tailwindcss from '@tailwindcss/vite'
 import {
   forceCurrentColor,
   removeSizes,
@@ -51,9 +52,11 @@ export default defineNuxtConfig({
 
   app: {
     buildAssetsDir: '/custom-build-assets-dir',
+    // baseURL: '/foobar',
   },
 
   vite: {
+    plugins: [tailwindcss()],
     build: {
       minify: false,
     },
@@ -82,13 +85,6 @@ export default defineNuxtConfig({
   },
 
   css: ['~/assets/css/main.css'],
-
-  postcss: {
-    plugins: {
-      tailwindcss: {},
-      autoprefixer: {},
-    },
-  },
 
   compatibilityDate: '2024-08-25',
 })
