@@ -51,12 +51,16 @@
     "test:coverage": "TZ=utc vitest run --coverage"
   },
   "dependencies": {
+    "@nuxt/kit": "^4.7.1",
+    "defu": "^6.1.7",
     "h3": "^1.15.11",
-    "node-html-parser": "^7.1.0"
+    "node-html-parser": "^7.1.0",
+    "ohash": "^2.0.12",
+    "pathe": "^2.0.3",
+    "ufo": "^1.6.4"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
-    "@nuxt/kit": "^4.7.1",
     "@nuxt/module-builder": "^1.0.4",
     "@nuxt/schema": "^4.7.1",
     "@nuxt/test-utils": "^4.5.0",
