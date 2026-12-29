@@ -105,7 +105,9 @@ export class ModuleHelper {
       options,
     )
 
-    if (!mergedOptions.sprites.default) {
+    // Only without any configured sprite: use the default folder. A project
+    // that configures its own sprites gets exactly those.
+    if (!Object.keys(mergedOptions.sprites).length) {
       mergedOptions.sprites.default = {
         importPatterns: ['./assets/symbols/*.svg'],
       }

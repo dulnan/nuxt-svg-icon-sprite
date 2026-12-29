@@ -47,6 +47,9 @@ export type ModuleOptions = {
    * Define the config for each sprite to generate.
    *
    * If a sprite with name `default` is provided the names won't be prefixed.
+   *
+   * Without any sprite, the `default` sprite is created from
+   * `./assets/symbols/*.svg`.
    */
   sprites: Record<string, SpriteConfig>
 
