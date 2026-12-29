@@ -37,11 +37,13 @@ export default defineNuxtConfig({
 ## Usage
 
 Place the icons in the folder defined in `nuxt.config.ts`, in this example
-`./assets/icons`. The name of the SVG file determines the symbol name.
+`./assets/icons`. Relative patterns are resolved from the Nuxt root directory,
+where `nuxt.config.ts` is located, not from `app/`. The name of the SVG file
+determines the symbol name.
 
-If you don't configure any sprite, the module creates the `default` sprite from
-`./assets/symbols/*.svg`. As soon as you configure a sprite, only the sprites in
-your config are created.
+If no sprite is configured, the module creates the `default` sprite from
+`./assets/symbols/*.svg`. As soon as a sprite is configured, in your config or
+in a layer, only the configured sprites are created.
 
 **NOTE: Each symbol in a sprite must have a unique name!**
 
