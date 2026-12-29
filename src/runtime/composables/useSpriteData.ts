@@ -10,7 +10,10 @@ type SpriteData = {
   /**
    * Resolve an untrusted symbol name or use a known fallback.
    */
-  validSymbol: (value: unknown, fallback: NuxtSvgSpriteSymbol) => NuxtSvgSpriteSymbol
+  validSymbol: (
+    value: unknown,
+    fallback: NuxtSvgSpriteSymbol,
+  ) => NuxtSvgSpriteSymbol
 
   /**
    * The absolute paths to the generated sprites.
@@ -26,7 +29,7 @@ export function useSpriteData(): SpriteData {
     symbols: allSymbolNames,
     spritePaths,
     validSymbol(value, fallback) {
-      return allSymbolNames.find(name => name === value) ?? fallback
+      return allSymbolNames.find((name) => name === value) ?? fallback
     },
   }
 }
