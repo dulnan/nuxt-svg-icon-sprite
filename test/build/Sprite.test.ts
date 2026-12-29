@@ -206,6 +206,15 @@ describe('Sprite', () => {
     )
   })
 
+  it('should not warn when symbols are found', async () => {
+    const sprite = new Sprite('default', mockConfig, mockHelper)
+    const loggerSpy = vi.spyOn(logger, 'warn')
+
+    await sprite.init()
+
+    expect(loggerSpy).not.toHaveBeenCalled()
+  })
+
   it('should warn with the sprite name and its patterns when no symbols are found', async () => {
     vi.mocked(nuxtKit.resolveFiles).mockResolvedValue([])
     const sprite = new Sprite(
