@@ -219,6 +219,71 @@ export default defineNuxtConfig({
 })
 ```
 
+### svgo()
+
+Optimizes every symbol with [SVGO](https://svgo.dev). SVGO is not installed with
+this module. Install version 4 or newer in your project:
+
+```sh
+npm install -D svgo
+```
+
+The processor has its own import path, so the other processors work without
+SVGO:
+
+```typescript
+import { removeSizes, forceCurrentColor } from 'nuxt-svg-icon-sprite/processors'
+import { svgo } from 'nuxt-svg-icon-sprite/processors/svgo'
+
+export default defineNuxtConfig({
+  modules: ['nuxt-svg-icon-sprite'],
+
+  svgIconSprite: {
+    sprites: {
+      default: {
+        importPatterns: ['./assets/icons/**/*.svg'],
+        processSpriteSymbol: [removeSizes(), forceCurrentColor(), svgo()],
+      },
+    },
+  },
+})
+```
+
+Add `svgo()` as the last processor: SVGO removes empty attributes, including the
+`data-keep-color` marker of `forceCurrentColor()`.
+
+`svgo()` accepts an [SVGO configuration](https://svgo.dev/docs/configuration/).
+Without one it uses `multipass: true` and `preset-default`. Three plugins of the
+preset are changed, because a symbol shares the sprite with other symbols and
+inherits the styles of the page:
+
+- `cleanupIds` is off. It renames the IDs of every file to `a`, `b` and so on,
+  which then collide in the sprite, and it removes IDs that are only referenced
+  by ARIA attributes such as `aria-labelledby`.
+- `removeUnknownsAndDefaults` keeps attributes with a default value and `role`,
+  and `removeUselessStrokeAndFill` is off. Without `fill="#000"` or
+  `stroke="none"` on a shape, the CSS of the page decides its color.
+
+The same changes apply to `preset-default` in your own `plugins`. An override
+you set for one of the three plugins replaces ours:
+
+```typescript
+svgo({
+  // IDs and classes get the file name as prefix: "arrow-left_svg__gradient".
+  plugins: ['preset-default', 'prefixIds'],
+})
+```
+
+Good to know:
+
+- `svgo()` only works in `processSpriteSymbol`. It throws in `processSprite`,
+  because SVGO removes the symbols of a sprite.
+- SVGO needs well-formed XML. A file it can not parse is left out of the sprite,
+  with a warning that names the file. Examples are an unescaped `&` and entities
+  declared in a DOCTYPE, as older Illustrator exports have them.
+- The options `datauri` and `path` are ignored, and `js2svg.useShortTags` is
+  always `false`.
+
 ### Custom Processors
 
 You can also provide your own processors as inline methods:
@@ -287,7 +352,8 @@ export default defineNuxtConfig({
         },
         processSprite(sprite, ctx) {
           // Executed for each sprite right before it's saved.
-          // Run SVGO or whatever you like.
+          // To optimize with SVGO, use the svgo() processor in
+          // processSpriteSymbol.
           // Markup contains:
           // <svg>
           //   <symbol id="user">...</symbol>
