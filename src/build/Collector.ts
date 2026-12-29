@@ -3,10 +3,7 @@ import type { ModuleHelper } from './ModuleHelper'
 import type { WatchEvent } from 'nuxt/schema'
 
 type Template =
-  | 'runtime'
-  | 'runtime-types'
-  | 'symbol-import'
-  | 'symbol-import-types'
+  'runtime' | 'runtime-types' | 'symbol-import' | 'symbol-import-types'
 
 function anyChanged(results: boolean[]): boolean {
   return results.some((v) => v === true)
