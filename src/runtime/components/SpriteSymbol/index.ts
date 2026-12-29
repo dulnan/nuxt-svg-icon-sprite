@@ -58,11 +58,22 @@ export default defineComponent<Props>({
 
     return () => {
       const { symbol, sprite } = getSymbolNameParts(props.name)
+      const spritePath = spritePaths[sprite]
 
-      // Create the <use> tag.
-      const symbolDom = h('use', {
-        href: spritePaths[sprite] + '#' + symbol,
-      })
+      if (!spritePath && import.meta.dev) {
+        console.warn(
+          `[nuxt-svg-icon-sprite] The symbol "${props.name}" references the sprite "${sprite}", which does not exist.`,
+        )
+      }
+
+      // Create the <use> tag. Without a sprite there is nothing to reference,
+      // and a <use> without a sprite path makes the browser request
+      // "undefined".
+      const symbolDom = spritePath
+        ? h('use', {
+            href: spritePath + '#' + symbol,
+          })
+        : undefined
 
       return props.noWrapper
         ? symbolDom

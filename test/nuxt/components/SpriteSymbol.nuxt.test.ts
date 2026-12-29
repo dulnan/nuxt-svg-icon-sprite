@@ -85,6 +85,30 @@ describe('SpriteSymbol', () => {
     )
   })
 
+  it('renders no use tag when the sprite does not exist', async () => {
+    const component = await mountSuspended(SpriteSymbol, {
+      props: {
+        name: 'nonexistent/icon',
+      },
+    })
+
+    // A <use href="undefined#icon"> would make the browser request "undefined".
+    expect(component.html()).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" data-symbol="icon"></svg>',
+    )
+  })
+
+  it('renders nothing without wrapper when the sprite does not exist', async () => {
+    const component = await mountSuspended(SpriteSymbol, {
+      props: {
+        name: 'nonexistent/icon',
+        noWrapper: true,
+      },
+    })
+
+    expect(component.html()).toBe('')
+  })
+
   it('adds prefetch link tag on server side', async () => {
     runtimeMock.isServer = true
 
