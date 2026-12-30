@@ -60,7 +60,7 @@ This will render the following markup:
 
 ```html
 <svg>
-  <use xlink:href="/_nuxt/sprite.svg#user"></use>
+  <use href="/_nuxt/sprite.svg#user"></use>
 </svg>
 ```
 
@@ -118,7 +118,7 @@ only render the `<use>` tag:
 This will render the following markup:
 
 ```html
-<use xlink:href="/_nuxt/sprite-dashboard.svg#billing"></use>
+<use href="/_nuxt/sprite-dashboard.svg#billing"></use>
 ```
 
 This is useful if you want to render multiple symbols in one `<svg>` tag.
