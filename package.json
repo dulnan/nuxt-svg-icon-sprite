@@ -13,7 +13,8 @@
       "types": "./dist/types.d.mts",
       "import": "./dist/module.mjs"
     },
-    "./processors": "./dist/processors.mjs"
+    "./processors": "./dist/processors.mjs",
+    "./processors/svgo": "./dist/processors/svgo.mjs"
   },
   "main": "./dist/module.mjs",
   "typesVersions": {
@@ -23,6 +24,9 @@
       ],
       "processors": [
         "./dist/processors.d.mts"
+      ],
+      "processors/svgo": [
+        "./dist/processors/svgo.d.mts"
       ]
     }
   },
@@ -59,6 +63,14 @@
     "pathe": "^2.0.3",
     "ufo": "^1.6.4"
   },
+  "peerDependencies": {
+    "svgo": "*"
+  },
+  "peerDependenciesMeta": {
+    "svgo": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/module-builder": "^1.0.4",
@@ -73,6 +85,7 @@
     "nuxt": "^4.7.1",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
+    "svgo": "^4.1.0",
     "tailwindcss": "^4.3.5",
     "vitest": "^5.1.2",
     "vitest-environment-nuxt": "^2.0.0",
