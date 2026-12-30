@@ -1,4 +1,5 @@
-import * as svgoLib from 'svgo'
+import { createRequire } from 'node:module'
+import type * as Svgo from 'svgo'
 import type { Config, PluginConfig, PresetDefaultOverrides } from 'svgo'
 import { parse, NodeType } from 'node-html-parser'
 import type { HTMLElement, Node } from 'node-html-parser'
@@ -78,25 +79,49 @@ function toXml(node: Node): string {
   return `<${tag}${attributes}>${content}</${tag}>`
 }
 
+function isInstalled(require: NodeJS.Require): boolean {
+  try {
+    require.resolve('svgo')
+    return true
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      'code' in error &&
+      error.code === 'MODULE_NOT_FOUND'
+    ) {
+      return false
+    }
+    throw error
+  }
+}
+
 /**
+ * Loads svgo when svgo() is called, not with an import. A project without
+ * svgo then gets the message below. For a failed import, Nuxt tells the user
+ * to report the missing package to the author of this module.
+ *
  * svgo is an optional peer dependency that accepts any version, because a
  * stricter range makes npm fail or change projects that have svgo 3. The
  * supported version is checked here. svgo 3 has no VERSION export.
- *
- * Takes the namespace, so that a bundler can not turn the check into a named
- * import of VERSION, which fails to load with svgo 3.
  */
-function assertSupportedVersion(lib: { VERSION?: unknown }) {
-  if (!(Number.parseInt(String(lib.VERSION), 10) >= 4)) {
+function loadSvgo(): typeof Svgo {
+  const require = createRequire(import.meta.url)
+  const lib: typeof Svgo | undefined = isInstalled(require)
+    ? require('svgo')
+    : undefined
+
+  if (!lib || !(Number.parseInt(String(lib.VERSION), 10) >= 4)) {
     throw new Error(
       `${ERROR_PREFIX} The svgo() processor needs svgo 4 or newer. Install it in your project: npm install -D svgo`,
     )
   }
+
+  return lib
 }
 
-function optimize(markup: string, config: Config): string {
+function optimize(lib: typeof Svgo, markup: string, config: Config): string {
   try {
-    return svgoLib.optimize(markup, config).data
+    return lib.optimize(markup, config).data
   } catch (error) {
     if (error instanceof Error && 'reason' in error) {
       // Without the cause: its message has a position in the markup that was
@@ -116,7 +141,7 @@ function optimize(markup: string, config: Config): string {
  * "preset-default" are kept unless the config sets the same override.
  */
 export const svgo = defineProcessor<SvgoProcessorConfig>((options) => {
-  assertSupportedVersion(svgoLib)
+  const lib = loadSvgo()
 
   const config: Config = {
     multipass: true,
@@ -133,7 +158,7 @@ export const svgo = defineProcessor<SvgoProcessorConfig>((options) => {
   // config fail when the config is loaded. Otherwise every symbol would be
   // left out with a warning and the build would pass with an empty sprite.
   try {
-    svgoLib.optimize(
+    lib.optimize(
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>',
       config,
     )
@@ -154,7 +179,7 @@ export const svgo = defineProcessor<SvgoProcessorConfig>((options) => {
     // svgo's "prefixIds" plugin builds its prefix from the file name. The ID
     // of the symbol is that name, made safe for IDs and CSS selectors: the
     // name of a file like "3d.svg" or "icon (1).svg" is not.
-    const markup = optimize(toXml(svg), { ...config, path: ctx.id })
+    const markup = optimize(lib, toXml(svg), { ...config, path: ctx.id })
     const optimized = parse(markup).querySelector('svg')
 
     if (!optimized) {

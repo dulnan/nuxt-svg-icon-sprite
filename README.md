@@ -228,8 +228,7 @@ this module. Install version 4 or newer in your project:
 npm install -D svgo
 ```
 
-The processor has its own import path, so the other processors work without
-SVGO:
+The processor has its own import path:
 
 ```typescript
 import { removeSizes, forceCurrentColor } from 'nuxt-svg-icon-sprite/processors'
