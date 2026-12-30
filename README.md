@@ -124,8 +124,9 @@ This will render the following markup:
 This is useful if you want to render multiple symbols in one `<svg>` tag.
 
 You may also use the `<SpriteSymbolInline />` component to render the SVG
-content directly instead of rendering the `<use>` tag. Note that this will load
-the entire sprite, not just the symbol to be inlined.
+content directly instead of rendering the `<use>` tag. In a production build the
+browser only loads the markup of the symbols that are inlined, not the entire
+sprite.
 
 ```vue
 <SpriteSymbolInline name="search" />
@@ -155,6 +156,15 @@ fallback and the result are checked against your generated symbols.
 ```ts
 const { validSymbol } = useSpriteData()
 const icon = validSymbol(response.icon, 'user')
+```
+
+`spritePaths` contains the URL of every generated sprite, keyed by the name of
+the sprite:
+
+```ts
+const { spritePaths } = useSpriteData()
+// In a production build:
+// { default: '/_nuxt/nuxt-svg-icon-sprite/sprite-default.[hash].svg' }
 ```
 
 ## Processing SVG Files
